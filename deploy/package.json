@@ -1,0 +1,12 @@
+{
+  "name": "harisdevlab-deploy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Satu perintah: zip -> Google Drive -> screenshot -> katalog web",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "archiver": "^7.0.1",
+    "dotenv": "^16.4.5",
+    "puppeteer": "^23.0.0"
+  }
+}
