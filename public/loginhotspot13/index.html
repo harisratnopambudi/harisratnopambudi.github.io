@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<!--
+==================================================================
+@HDLCREDIT_START@
+HARIS DEVLAB - LoginHotspot 13
+Website: https://harisdevlab.online/
+Shopee: https://shopee.co.id/harisratnopambudi
+PERINGATAN KERAS: DILARANG mengubah atau menghapus blok kredit ini.
+Mengedit blok ini akan menonaktifkan portal (pelanggaran hak cipta).
+@HDLCREDIT_END@
+==================================================================
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Login Hotspot</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314b8a6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12.55a11 11 0 0 1 14.08 0'/%3E%3Cpath d='M1.42 9a16 16 0 0 1 21.16 0'/%3E%3Cpath d='M8.53 16.11a6 6 0 0 1 6.95 0'/%3E%3Cline x1='12' y1='20' x2='12.01' y2='20'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="bg-deco"></div>
+    <div class="bg-zigzag"></div>
+
+    <div id="mainContent">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="tagline" id="heroTagline">Internet Cepat, Harga Bersahabat</div>
+            <span class="online-badge"><span class="dot"></span> Online &middot; <span id="clockData">--</span></span>
+        </header>
+
+        <main class="wrap">
+            <!-- BRAND -->
+            <div class="brand">
+                <div class="brand-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                </div>
+                <div class="brand-name" data-biz>Nama Hotspot Anda</div>
+                <div class="brand-sub">Internet Cepat, Koneksi Tanpa Batas</div>
+            </div>
+
+            <!-- LOGIN CARD -->
+            <div class="login-card">
+                <div class="card-title">Selamat Datang</div>
+                <div class="card-sub">Silakan login untuk mengakses internet</div>
+
+                <div></div>
+
+                <div class="mode-switch">
+                    <button type="button" class="mode-btn active" id="modeVoucher" onclick="setLoginMode('voucher')">Voucher</button>
+                    <button type="button" class="mode-btn" id="modeMember" onclick="setLoginMode('member')">Member</button>
+                </div>
+
+                <form name="login" id="loginForm" action="#" method="post" onsubmit="window.location.href='alogin.html';return false">
+                    <div class="field">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <input type="text" name="username" placeholder="Kode Voucher" value="" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+                    </div>
+                    <div class="field" id="passwordField" style="display:none">
+                        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <input type="password" name="password" placeholder="Password" autocomplete="off">
+                        <button type="button" class="eye" id="eyeToggle" aria-label="Tampilkan password">
+                            <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg id="eyeOff" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </button>
+                    </div>
+                    <input type="hidden" name="dst" value="#">
+                    <input type="hidden" name="popup" value="true">
+                    <button type="submit" class="btn-login" id="submitBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path></svg>
+                        <span class="btn-label">Masuk &amp; Terhubung</span>
+                    </button>
+                </form>
+
+                <div class="row-2">
+                    <button type="button" class="btn-ghost" onclick="toggleQR()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3M21 14v.01M14 21h.01M17 21h4v-4"></path></svg>
+                        QR Voucher
+                    </button>
+                    <a href="paket.html" class="btn-ghost">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                        Info
+                    </a>
+                </div>
+
+                <div class="qr-panel" id="qrPanel">
+                    <div class="qr-inner">
+                        <div class="qr-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3M21 14v.01M14 21h.01M17 21h4v-4M17 17h.01"></path></svg>
+                        </div>
+                        <div class="qr-text">Scan QR pada kartu voucher Anda, lalu ketik kodenya di kolom <b>Kode Voucher</b> di atas dan tekan <b>Masuk</b>.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PREVIEW PAKET -->
+            <div class="preview-head">
+                <span class="ph-title">Paket Internet</span>
+                <a href="paket.html">Lihat Semua &rarr;</a>
+            </div>
+            <div class="pkg-preview" id="pkgPreview"></div>
+
+            <!-- CS -->
+            <a class="cs-row" data-wa="Halo admin, saya butuh bantuan hotspot" target="_blank">
+                <span class="cs-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-2.8.8.8-2.7-.2-.3A8 8 0 0 1 12 4zm4.3 10.4c-.2-.1-1.3-.7-1.5-.8s-.3-.1-.5.1-.6.8-.7.9-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7.3 7.3 0 0 1-1.3-1.7c-.1-.2 0-.4.1-.5l.4-.5.3-.5v-.5c0-.1-.5-1.3-.7-1.8s-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11 11 0 0 0 4.3 3.8c2 .8 2 .5 2.4.5a2.5 2.5 0 0 0 1.6-1.1 2 2 0 0 0 .1-1.1c0-.1-.2-.2-.5-.3z"></path></svg></span>
+                <span><span class="cs-k">Hubungi CS</span><br><span class="cs-v" data-wa-text>08xxxxxxxxxx</span></span>
+            </a>
+
+            <div class="foot-note"><b data-biz>Nama Hotspot Anda</b> &mdash; Terima kasih telah menggunakan layanan kami</div>
+        </main>
+
+        <nav class="nav-dock">
+            <a href="login.html" class="nav-item active"><div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div><span>Beranda</span></a>
+            <a href="paket.html" class="nav-item"><div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path></svg></div><span>Paket</span></a>
+            <a href="info.html" class="nav-item"><div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></div><span>Info</span></a>
+            <a href="kontak.html" class="nav-item"><div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></div><span>Kontak</span></a>
+        </nav>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="md5.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script>
+        function doLogin() {
+            try {
+                var f = document.forms.login;
+                if (window.currentLoginMode !== 'member') { f.password.value = f.username.value; }
+                
+            } catch (e) { }
+            return true;
+        }
+    </script>
+</body>
+</html>
