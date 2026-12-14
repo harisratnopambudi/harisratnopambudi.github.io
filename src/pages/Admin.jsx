@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ProductCard } from '../components/ProductCard';
 import { DeviceFrame } from '../components/DeviceFrame';
 import { Button } from '../components/ui/Button';
-import { Plus, Trash2, Copy, Check, Mail, MessageSquare, Loader2, Download, Upload, Save, Edit, FileJson, Send } from 'lucide-react';
+import { Plus, Trash2, Copy, Check, Mail, MessageSquare, Loader2, Download, Upload, Save, Edit, FileJson, Send, ShoppingBag, RefreshCw, LogOut } from 'lucide-react';
 // import { SAVED_LINKS } from '../data/savedLinks'; // REMOVED - Using Dynamic DB
 import emailjs from '@emailjs/browser';
 import { supabase } from '../lib/supabaseClient';
@@ -456,507 +456,414 @@ export const Admin = () => {
     }, [activeTab]);
 
 
+    // ── Dark-pro design tokens (konsisten, anti-slop: tanpa gradient/glow berlebih) ──
+    const T = {
+        page: "min-h-[calc(100vh-4rem)] bg-[#0b0f17] text-slate-200",
+        wrap: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
+        panel: "bg-[#131a26] border border-[#223047] rounded-xl",
+        input: "w-full bg-[#0e141f] border border-[#223047] rounded-lg px-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/30 transition",
+        label: "block text-xs font-medium text-slate-400 mb-1.5",
+        btnBase: "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:opacity-50 disabled:cursor-not-allowed transition",
+        primary: "bg-[#2563eb] text-white hover:bg-[#1d4ed8] focus:ring-[#3b82f6]/40",
+        ghost: "bg-[#1b2433] text-slate-200 border border-[#223047] hover:bg-[#222d3f] focus:ring-[#3b82f6]/30",
+        danger: "bg-transparent text-red-400 border border-red-500/30 hover:bg-red-500/10 focus:ring-red-500/30",
+        success: "bg-[#16a34a] text-white hover:bg-[#15803d] focus:ring-green-500/40",
+        warn: "bg-[#d97706] text-white hover:bg-[#b45309] focus:ring-amber-500/40",
+    };
+
     if (!isAuthenticated) {
         return (
-            <div className="min-h-[60vh] flex items-center justify-center px-4">
-                <form onSubmit={handleLogin} className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 max-w-md w-full">
-                    <h2 className="text-2xl font-bold text-center mb-6">Restricted Access</h2>
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full border p-3 rounded-xl mb-4"
-                        placeholder="Admin Email"
-                        autoFocus
-                    />
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full border p-3 rounded-xl mb-4"
-                        placeholder="Admin Password"
-                    />
-                    <Button className="w-full justify-center">Login</Button>
+            <div className={`${T.page} flex items-center justify-center px-4`}>
+                <form onSubmit={handleLogin} className={`${T.panel} p-8 max-w-md w-full`}>
+                    <div className="flex items-center gap-2.5 mb-1">
+                        <div className="w-9 h-9 rounded-lg bg-[#2563eb] flex items-center justify-center text-white"><ShoppingBag size={18} /></div>
+                        <span className="font-bold text-lg text-white">Haris <span className="text-[#3b82f6]">DevLab</span></span>
+                    </div>
+                    <h2 className="text-xl font-bold text-white mt-5 mb-1">Masuk Admin</h2>
+                    <p className="text-sm text-slate-400 mb-6">Area khusus pengelola. Masukkan kredensialmu.</p>
+                    <label className={T.label}>Email</label>
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${T.input} mb-4`} placeholder="admin@email.com" autoFocus />
+                    <label className={T.label}>Password</label>
+                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${T.input} mb-6`} placeholder="Password" />
+                    <button type="submit" className={`${T.btnBase} ${T.primary} w-full`}>Masuk</button>
                 </form>
             </div>
         );
     }
 
+    const tabs = [
+        { id: 'generator', label: editingId ? 'Edit Produk' : 'Tambah Produk' },
+        { id: 'manage', label: 'Kelola Produk' },
+        { id: 'screenshot', label: 'Screenshot' },
+        { id: 'email', label: 'Kirim Lisensi' },
+        { id: 'transactions', label: 'Transaksi' },
+        { id: 'order-chat', label: 'Chat Pesanan' },
+    ];
+
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-                <Button variant="outline" onClick={handleLogout} className="text-red-600 border-red-200 hover:bg-red-50">
-                    Sign Out
-                </Button>
-            </div>
-
-            {/* Tabs */}
-            <div className="flex space-x-4 mb-8 border-b overflow-x-auto">
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'generator' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('generator')}>{editingId ? 'Edit Product' : 'Product Generator'}</button>
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'manage' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('manage')}>Manage Products</button>
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'screenshot' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('screenshot')}>Screenshot Tool</button>
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'email' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('email')}>Email Sender</button>
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'transactions' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('transactions')}>Transactions</button>
-                <button className={`pb-4 px-4 font-medium transition-colors whitespace-nowrap ${activeTab === 'order-chat' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setActiveTab('order-chat')}>Order Chat</button>
-            </div>
-
-            {activeTab === 'generator' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Form */}
-                    <div className="space-y-6 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <h2 className="text-xl font-bold mb-4">Input Details</h2>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Title</label>
-                                <input name="title" value={product.title} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="Product Name" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Category</label>
-                                <input name="category" value={product.category} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="e.g. Tools" />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Price (IDR)</label>
-                                <input name="price" type="number" value={product.price} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="150000" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Original Price (opt)</label>
-                                <input name="originalPrice" type="number" value={product.originalPrice} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="200000" />
-                            </div>
-                        </div>
-
+        <div className={T.page}>
+            <div className={T.wrap}>
+                {/* Header */}
+                <div className="flex flex-wrap gap-4 justify-between items-center mb-8">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-lg bg-[#2563eb] flex items-center justify-center text-white"><ShoppingBag size={18} /></div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Domain / Label</label>
-                            <input name="domain" value={product.domain} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="e.g. SaaS, Offline" />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Demo URL (opt)</label>
-                            <input name="demoUrl" value={product.demoUrl} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="https://example.com" />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Shopee URL (opt)</label>
-                            <input name="shopeeUrl" value={product.shopeeUrl} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="https://shopee.co.id/..." />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Size (Manual)</label>
-                                <input name="size" value={product.size} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="e.g. 5 MB" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Backup Link (GDrive)</label>
-                                <input name="zipUrl" value={product.zipUrl} onChange={handleChange} className="w-full border p-2 rounded-lg" placeholder="https://drive.google..." />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Short Description</label>
-                            <input name="shortDesc" value={product.shortDesc} onChange={handleChange} className="w-full border p-2 rounded-lg" />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Full Description</label>
-                            <textarea name="desc" value={product.desc} onChange={handleChange} className="w-full border p-2 rounded-lg" rows="3" />
-                        </div>
-
-                        {/* Images Field */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2">Images (URL)</label>
-                            {product.images.map((img, idx) => (
-                                <div key={idx} className="flex gap-2 mb-2 items-center">
-                                    <div className="relative flex-1">
-                                        <input value={img} onChange={(e) => handleArrayChange(idx, e.target.value, 'images')} className="w-full border p-2 rounded-lg pr-10" placeholder="https://..." />
-                                        <div className="absolute right-2 top-1/2 -translate-y-1/2">
-                                            <label className="cursor-pointer p-1 hover:bg-gray-100 rounded-full block" title="Upload Image">
-                                                {uploadingIndex === idx ? <Loader2 size={16} className="animate-spin text-blue-600" /> : <Upload size={16} className="text-gray-500" />}
-                                                <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, idx)} disabled={uploadingIndex !== null} />
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <button onClick={() => removeArrayItem(idx, 'images')} className="text-red-500"><Trash2 size={18} /></button>
-                                </div>
-                            ))}
-                            <Button type="button" variant="secondary" size="sm" onClick={() => addArrayItem('images')} className="mt-1"><Plus size={16} className="mr-1" /> Add Image</Button>
-                        </div>
-
-                        {/* Features Field */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2">Features</label>
-                            {product.features.map((feat, idx) => (
-                                <div key={idx} className="flex gap-2 mb-2">
-                                    <input value={feat} onChange={(e) => handleArrayChange(idx, e.target.value, 'features')} className="w-full border p-2 rounded-lg" placeholder="Feature name" />
-                                    <button onClick={() => removeArrayItem(idx, 'features')} className="text-red-500"><Trash2 size={18} /></button>
-                                </div>
-                            ))}
-                            <Button type="button" variant="secondary" size="sm" onClick={() => addArrayItem('features')} className="mt-1"><Plus size={16} className="mr-1" /> Add Feature</Button>
+                            <h1 className="text-lg font-bold text-white leading-tight">Panel Admin</h1>
+                            <p className="text-xs text-slate-500">Haris DevLab</p>
                         </div>
                     </div>
-
-                    {/* Preview & Output */}
-                    <div className="space-y-8">
-                        <div>
-                            <h2 className="text-xl font-bold mb-4">Card Preview</h2>
-                            <div className="max-w-sm"><ProductCard product={previewProduct} /></div>
-                        </div>
-
-                        <div className="bg-slate-900 rounded-2xl p-6 text-white relative">
-                            <h2 className="text-lg font-bold mb-4 text-slate-300">Generated Config Code</h2>
-                            <div className="absolute top-4 right-4 flex gap-2">
-                                <Button onClick={handleSaveToDatabase} disabled={isSaving} className={`${editingId ? 'bg-orange-500 hover:bg-orange-600' : 'bg-green-600 hover:bg-green-700'} text-white border-none`}>
-                                    {isSaving ? <Loader2 className="animate-spin" size={18} /> : (editingId ? <Edit size={18} /> : <Save size={18} />)}
-                                    <span className="ml-2">{isSaving ? 'Processing...' : (editingId ? 'Update Product' : 'Save to DB')}</span>
-                                </Button>
-                                <Button onClick={copyToClipboard} className="bg-slate-700 text-white border-none hover:bg-slate-600">
-                                    {copied ? <Check size={18} /> : <Copy size={18} />}
-                                    <span className="ml-2">{copied ? 'Copied' : 'Copy Code'}</span>
-                                </Button>
-                            </div>
-                            <pre className="bg-slate-950 p-4 rounded-xl overflow-x-auto text-sm font-mono text-green-400">{generateCode()}</pre>
-                            <p className="text-slate-500 text-xs mt-4">Instructions: Copy into <code>src/data/products.js</code>.</p>
-                        </div>
-                    </div>
+                    <button onClick={handleLogout} className={`${T.btnBase} ${T.ghost}`}><LogOut size={16} /> Keluar</button>
                 </div>
-            ) : activeTab === 'manage' ? (
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-800">Product Management</h2>
-                            <p className="text-gray-500">Edit active products or delete old ones.</p>
-                        </div>
 
-                        <div className="flex gap-2">
-                            {/* <Button onClick={handleMigrateLegacy} variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50">
-                                <Upload size={16} className="mr-2" /> Migrate Legacy
-                            </Button> */}
-                            <Button onClick={fetchManageProducts} variant="outline" size="sm">
-                                {isLoadingManage ? <Loader2 className="animate-spin" size={16} /> : 'Refresh List'}
-                            </Button>
-                            <Button onClick={handleExportJson} variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
-                                <FileJson size={16} className="mr-2" /> Export JSON
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm text-gray-600">
-                                <thead className="bg-gray-50 text-gray-900 font-semibold">
-                                    <tr>
-                                        <th className="p-4">Image</th>
-                                        <th className="p-4">Title</th>
-                                        <th className="p-4">Category</th>
-                                        <th className="p-4">Price</th>
-                                        <th className="p-4 text-center">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {manageProducts.length === 0 ? (
-                                        <tr><td colSpan="5" className="p-8 text-center text-gray-400">No products found in Database.</td></tr>
-                                    ) : (
-                                        manageProducts.map((prod) => (
-                                            <tr key={prod.id} className="hover:bg-gray-50 transition-colors">
-                                                <td className="p-4">
-                                                    <img src={prod.image_url} alt="" className="w-12 h-12 object-cover rounded-lg bg-gray-100" />
-                                                </td>
-                                                <td className="p-4 font-medium text-gray-900">{prod.title}</td>
-                                                <td className="p-4">{prod.category}</td>
-                                                <td className="p-4 text-green-600 font-medium">Rp {prod.price?.toLocaleString('id-ID')}</td>
-                                                <td className="p-4 text-center">
-                                                    <div className="flex justify-center gap-2">
-                                                        <Button variant="outline" size="sm" onClick={() => handleEditProduct(prod)} className="text-blue-600 border-blue-200 hover:bg-blue-50">
-                                                            <Edit size={16} /> <span className="ml-1">Edit</span>
-                                                        </Button>
-                                                        <Button variant="outline" size="sm" onClick={() => handleDeleteProduct(prod.id)} className="text-red-600 border-red-200 hover:bg-red-50">
-                                                            <Trash2 size={16} /> <span className="ml-1">Delete</span>
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                {/* Tabs */}
+                <div className="flex gap-1 mb-8 border-b border-[#223047] overflow-x-auto">
+                    {tabs.map(t => (
+                        <button key={t.id} onClick={() => setActiveTab(t.id)}
+                            className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition ${activeTab === t.id ? 'border-[#2563eb] text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
+                            {t.label}
+                        </button>
+                    ))}
                 </div>
-            ) : activeTab === 'screenshot' ? (
-                <div className="flex flex-col lg:flex-row gap-8 items-start">
-                    <div className="w-full lg:w-1/3 space-y-6">
-                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                            <h2 className="text-xl font-bold mb-4">Target URL</h2>
-                            <form onSubmit={handleLoadUrl} className="space-y-4">
+
+                {activeTab === 'generator' ? (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Form */}
+                        <div className={`${T.panel} p-6`}>
+                            <h2 className="text-base font-semibold text-white mb-5">Detail Produk</h2>
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className={T.label}>Judul</label><input name="title" value={product.title} onChange={handleChange} className={T.input} placeholder="Nama produk" /></div>
+                                    <div><label className={T.label}>Kategori</label><input name="category" value={product.category} onChange={handleChange} className={T.input} placeholder="mis. Login Page MikroTik" /></div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className={T.label}>Harga (IDR)</label><input name="price" type="number" value={product.price} onChange={handleChange} className={T.input} placeholder="49900" /></div>
+                                    <div><label className={T.label}>Harga Coret (ops)</label><input name="originalPrice" type="number" value={product.originalPrice} onChange={handleChange} className={T.input} placeholder="99000" /></div>
+                                </div>
+                                <div><label className={T.label}>Domain / Label</label><input name="domain" value={product.domain} onChange={handleChange} className={T.input} placeholder="mis. MikroTik Hotspot" /></div>
+                                <div><label className={T.label}>Demo URL (ops)</label><input name="demoUrl" value={product.demoUrl} onChange={handleChange} className={T.input} placeholder="https://..." /></div>
+                                <div><label className={T.label}>Shopee URL (ops)</label><input name="shopeeUrl" value={product.shopeeUrl} onChange={handleChange} className={T.input} placeholder="https://shopee.co.id/..." /></div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className={T.label}>Ukuran</label><input name="size" value={product.size} onChange={handleChange} className={T.input} placeholder="mis. 27 KB" /></div>
+                                    <div><label className={T.label}>Link GDrive (zip)</label><input name="zipUrl" value={product.zipUrl} onChange={handleChange} className={T.input} placeholder="https://drive.google..." /></div>
+                                </div>
+                                <div><label className={T.label}>Deskripsi Singkat</label><input name="shortDesc" value={product.shortDesc} onChange={handleChange} className={T.input} placeholder="Satu kalimat ringkas" /></div>
+                                <div><label className={T.label}>Deskripsi Lengkap</label><textarea name="desc" value={product.desc} onChange={handleChange} className={T.input} rows="3" placeholder="Penjelasan produk" /></div>
+
+                                {/* Images */}
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Website URL</label>
-                                    <label className="block text-sm font-medium mb-1">Website URL</label>
-                                    <input value={screenshotUrl} onChange={(e) => setScreenshotUrl(e.target.value)} className="w-full border p-2 rounded-lg" placeholder="https://..." />
+                                    <label className={T.label}>Gambar (URL) <span className="text-slate-600">— tempel link atau klik unggah</span></label>
+                                    {product.images.map((img, idx) => (
+                                        <div key={idx} className="flex gap-2 mb-2 items-center">
+                                            <div className="relative flex-1">
+                                                <input value={img} onChange={(e) => handleArrayChange(idx, e.target.value, 'images')} className={`${T.input} pr-10`} placeholder="https://..." />
+                                                <label className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer p-1.5 rounded-md hover:bg-[#223047] block" title="Unggah gambar">
+                                                    {uploadingIndex === idx ? <Loader2 size={16} className="animate-spin text-[#3b82f6]" /> : <Upload size={16} className="text-slate-400" />}
+                                                    <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, idx)} disabled={uploadingIndex !== null} />
+                                                </label>
+                                            </div>
+                                            <button onClick={() => removeArrayItem(idx, 'images')} className="p-2 rounded-md text-red-400 hover:bg-red-500/10" title="Hapus"><Trash2 size={18} /></button>
+                                        </div>
+                                    ))}
+                                    <button type="button" onClick={() => addArrayItem('images')} className={`${T.btnBase} ${T.ghost} mt-1 px-3 py-2 text-xs`}><Plus size={15} /> Tambah Gambar</button>
                                 </div>
-                                <Button className="w-full justify-center">Load Website</Button>
-                            </form>
-                        </div>
 
-                        {/* Device Controls */}
-                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                            <h2 className="text-xl font-bold mb-4">Device Config</h2>
-
-                            <div className="flex gap-2 mb-4">
-                                <Button
-                                    size="sm"
-                                    variant={deviceType === 'mobile' ? 'primary' : 'outline'}
-                                    onClick={() => setDeviceType('mobile')}
-                                >
-                                    Mobile
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant={deviceType === 'tablet' ? 'primary' : 'outline'}
-                                    onClick={() => setDeviceType('tablet')}
-                                >
-                                    Tablet
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant={deviceType === 'laptop' ? 'primary' : 'outline'}
-                                    onClick={() => setDeviceType('laptop')}
-                                >
-                                    Laptop
-                                </Button>
-                            </div>
-
-                            <div className="mb-2">
-                                <label className="block text-sm font-medium mb-1">Zoom View ({Math.round(zoomLevel * 100)}%)</label>
-                                <input
-                                    type="range"
-                                    min="0.3"
-                                    max="1.5"
-                                    step="0.1"
-                                    value={zoomLevel}
-                                    onChange={(e) => setZoomLevel(parseFloat(e.target.value))}
-                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                                />
+                                {/* Features */}
+                                <div>
+                                    <label className={T.label}>Fitur</label>
+                                    {product.features.map((feat, idx) => (
+                                        <div key={idx} className="flex gap-2 mb-2">
+                                            <input value={feat} onChange={(e) => handleArrayChange(idx, e.target.value, 'features')} className={T.input} placeholder="Nama fitur" />
+                                            <button onClick={() => removeArrayItem(idx, 'features')} className="p-2 rounded-md text-red-400 hover:bg-red-500/10" title="Hapus"><Trash2 size={18} /></button>
+                                        </div>
+                                    ))}
+                                    <button type="button" onClick={() => addArrayItem('features')} className={`${T.btnBase} ${T.ghost} mt-1 px-3 py-2 text-xs`}><Plus size={15} /> Tambah Fitur</button>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="bg-blue-50 p-6 rounded-2xl border border-blue-100">
-                            <h3 className="font-bold text-blue-800 mb-2">Instructions</h3>
-                            <p className="text-sm text-blue-700 mb-2">
-                                1. Enter URL & Load.
-                            </p>
-                            <p className="text-sm text-blue-700 mb-2">
-                                2. Adjust Device & Zoom.
-                            </p>
-                            <p className="text-sm text-blue-700">
-                                3. Use Snipping Tool (Win+Shift+S) to capture the preview. Automated capture is currently disabled.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="w-full lg:w-2/3 flex justify-center bg-gray-100 p-8 rounded-3xl min-h-[950px] overflow-auto">
-                        <div className="relative origin-top">
-                            <DeviceFrame type={deviceType} scale={zoomLevel}>
-                                {iframeUrl ? (
-                                    <iframe
-                                        ref={iframeRef}
-                                        src={iframeUrl}
-                                        className="w-full h-full border-0"
-                                        title="Preview"
-                                        sandbox="allow-scripts allow-same-origin allow-forms"
-                                    />
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-gray-400 bg-gray-50">
-                                        Enter URL to Load
+                        {/* Preview & actions */}
+                        <div className="space-y-6">
+                            <div className={`${T.panel} p-6`}>
+                                <div className="flex flex-wrap gap-2 justify-between items-center mb-5">
+                                    <h2 className="text-base font-semibold text-white">Simpan Produk</h2>
+                                    <div className="flex gap-2">
+                                        <button onClick={handleSaveToDatabase} disabled={isSaving} className={`${T.btnBase} ${editingId ? T.warn : T.success}`}>
+                                            {isSaving ? <Loader2 className="animate-spin" size={16} /> : (editingId ? <Edit size={16} /> : <Save size={16} />)}
+                                            {isSaving ? 'Memproses...' : (editingId ? 'Perbarui Produk' : 'Simpan ke Katalog')}
+                                        </button>
+                                        <button onClick={copyToClipboard} className={`${T.btnBase} ${T.ghost}`} title="Salin kode (opsional, untuk backup)">
+                                            {copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'Tersalin' : 'Salin Kode'}
+                                        </button>
                                     </div>
-                                )}
-                            </DeviceFrame>
+                                </div>
+                                <p className="text-xs text-slate-500 mb-3">Pratinjau kartu seperti tampil di katalog:</p>
+                                <div className="max-w-sm"><ProductCard product={previewProduct} /></div>
+                            </div>
+
+                            <div className={`${T.panel} p-6`}>
+                                <h2 className="text-sm font-semibold text-slate-300 mb-3">Kode Config (opsional, untuk arsip)</h2>
+                                <pre className="bg-[#0a0e16] border border-[#1b2433] p-4 rounded-lg overflow-x-auto text-xs font-mono text-emerald-400 leading-relaxed">{generateCode()}</pre>
+                                <p className="text-slate-500 text-xs mt-3">Penyimpanan utama lewat tombol <span className="text-slate-300 font-medium">Simpan ke Katalog</span>. Kode ini hanya cadangan manual.</p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            ) : activeTab === 'email' ? (
-                <div className="max-w-2xl mx-auto">
-                    <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-lg">
-                        <h2 className="text-2xl font-bold mb-6 flex items-center"><Mail className="mr-3 text-blue-600" /> Send Product License</h2>
-                        <div className="space-y-6">
+                ) : activeTab === 'manage' ? (
+                    <div className="space-y-5">
+                        <div className={`${T.panel} p-5 flex flex-wrap gap-4 justify-between items-center`}>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Buyer Email</label>
-                                <input type="email" name="buyerEmail" value={emailData.buyerEmail} onChange={(e) => setEmailData({ ...emailData, buyerEmail: e.target.value })} className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="buyer@example.com" />
+                                <h2 className="text-base font-semibold text-white">Kelola Produk</h2>
+                                <p className="text-sm text-slate-400">Edit atau hapus produk yang sudah tayang.</p>
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Product Name</label>
-                                <select name="productName" value={emailData.productName} onChange={(e) => {
-                                    const selectedName = e.target.value;
-                                    const selectedProduct = manageProducts.find(p => p.title === selectedName);
-                                    setEmailData({
-                                        ...emailData,
-                                        productName: selectedName,
-                                        fileLink: selectedProduct ? (selectedProduct.zip_url || '') : ''
-                                    });
-                                }} className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
-                                    <option value="">-- Select Product --</option>
-                                    {manageProducts.map(prod => (<option key={prod.id} value={prod.title}>{prod.title}</option>))}
-                                </select>
+                            <div className="flex gap-2">
+                                <button onClick={fetchManageProducts} className={`${T.btnBase} ${T.ghost} px-3 py-2 text-xs`}>
+                                    {isLoadingManage ? <Loader2 className="animate-spin" size={15} /> : <RefreshCw size={15} />} Muat Ulang
+                                </button>
+                                <button onClick={handleExportJson} className={`${T.btnBase} ${T.ghost} px-3 py-2 text-xs`}><FileJson size={15} /> Export JSON</button>
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium mb-1">License Key</label>
-                                <div className="flex gap-2 relative">
-                                    <input name="licenseKey" value={emailData.licenseKey} readOnly className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono text-blue-600 flex-1 bg-gray-50" placeholder="XXXX-XXXX-XXXX-XXXX" />
-                                    <Button onClick={handleGenerateKey} disabled={isGenerating || !emailData.buyerEmail} className="bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap" title="Auto-generate based on Email">
-                                        {isGenerating ? <Loader2 className="animate-spin" size={18} /> : '⚡ Generate'}
-                                    </Button>
+                        </div>
+
+                        <div className={`${T.panel} overflow-hidden`}>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-[#0f1621] text-slate-400 text-xs uppercase tracking-wide">
+                                        <tr>
+                                            <th className="p-4 font-semibold">Gambar</th>
+                                            <th className="p-4 font-semibold">Judul</th>
+                                            <th className="p-4 font-semibold">Kategori</th>
+                                            <th className="p-4 font-semibold">Harga</th>
+                                            <th className="p-4 font-semibold text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#1b2433]">
+                                        {manageProducts.length === 0 ? (
+                                            <tr><td colSpan="5" className="p-10 text-center text-slate-500">Belum ada produk di katalog.</td></tr>
+                                        ) : (
+                                            manageProducts.map((prod) => (
+                                                <tr key={prod.id} className="hover:bg-[#0f1621] transition-colors">
+                                                    <td className="p-4"><img src={prod.image_url} alt="" className="w-12 h-12 object-cover rounded-lg bg-[#0e141f] border border-[#223047]" /></td>
+                                                    <td className="p-4 font-medium text-slate-100">{prod.title}</td>
+                                                    <td className="p-4 text-slate-400">{prod.category}</td>
+                                                    <td className="p-4 text-emerald-400 font-medium">Rp {prod.price?.toLocaleString('id-ID')}</td>
+                                                    <td className="p-4">
+                                                        <div className="flex justify-center gap-2">
+                                                            <button onClick={() => handleEditProduct(prod)} className={`${T.btnBase} ${T.ghost} px-3 py-1.5 text-xs`}><Edit size={14} /> Edit</button>
+                                                            <button onClick={() => handleDeleteProduct(prod.id)} className={`${T.btnBase} ${T.danger} px-3 py-1.5 text-xs`}><Trash2 size={14} /> Hapus</button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                ) : activeTab === 'screenshot' ? (
+                    <div className="flex flex-col lg:flex-row gap-6 items-start">
+                        <div className="w-full lg:w-1/3 space-y-5">
+                            <div className={`${T.panel} p-6`}>
+                                <h2 className="text-base font-semibold text-white mb-4">URL Target</h2>
+                                <form onSubmit={handleLoadUrl} className="space-y-4">
+                                    <div><label className={T.label}>Alamat Website</label><input value={screenshotUrl} onChange={(e) => setScreenshotUrl(e.target.value)} className={T.input} placeholder="https://..." /></div>
+                                    <button type="submit" className={`${T.btnBase} ${T.primary} w-full`}>Muat Website</button>
+                                </form>
+                            </div>
+
+                            <div className={`${T.panel} p-6`}>
+                                <h2 className="text-base font-semibold text-white mb-4">Perangkat</h2>
+                                <div className="flex gap-2 mb-5">
+                                    {['mobile', 'tablet', 'laptop'].map(d => (
+                                        <button key={d} onClick={() => setDeviceType(d)} className={`${T.btnBase} px-3 py-2 text-xs capitalize ${deviceType === d ? T.primary : T.ghost}`}>{d}</button>
+                                    ))}
+                                </div>
+                                <label className={T.label}>Zoom ({Math.round(zoomLevel * 100)}%)</label>
+                                <input type="range" min="0.3" max="1.5" step="0.1" value={zoomLevel} onChange={(e) => setZoomLevel(parseFloat(e.target.value))} className="w-full h-2 bg-[#0e141f] rounded-lg appearance-none cursor-pointer accent-[#2563eb]" />
+                            </div>
+
+                            <div className={`${T.panel} p-6`}>
+                                <h3 className="font-semibold text-slate-200 mb-2 text-sm">Cara pakai</h3>
+                                <ol className="text-sm text-slate-400 space-y-1.5 list-decimal list-inside">
+                                    <li>Masukkan URL lalu muat.</li>
+                                    <li>Atur perangkat dan zoom.</li>
+                                    <li>Tangkap layar dengan Snipping Tool (Win+Shift+S).</li>
+                                </ol>
+                            </div>
+                        </div>
+
+                        <div className="w-full lg:w-2/3 flex justify-center bg-[#0e141f] border border-[#223047] p-8 rounded-xl min-h-[950px] overflow-auto">
+                            <div className="relative origin-top">
+                                <DeviceFrame type={deviceType} scale={zoomLevel}>
+                                    {iframeUrl ? (
+                                        <iframe ref={iframeRef} src={iframeUrl} className="w-full h-full border-0" title="Preview" sandbox="allow-scripts allow-same-origin allow-forms" />
+                                    ) : (
+                                        <div className="flex items-center justify-center h-full text-gray-400 bg-gray-50">Masukkan URL untuk memuat</div>
+                                    )}
+                                </DeviceFrame>
+                            </div>
+                        </div>
+                    </div>
+                ) : activeTab === 'email' ? (
+                    <div className="max-w-2xl mx-auto">
+                        <div className={`${T.panel} p-8`}>
+                            <h2 className="text-base font-semibold text-white mb-6 flex items-center gap-2.5"><Mail size={18} className="text-[#3b82f6]" /> Kirim Lisensi Produk</h2>
+                            <div className="space-y-5">
+                                <div><label className={T.label}>Email Pembeli</label><input type="email" name="buyerEmail" value={emailData.buyerEmail} onChange={(e) => setEmailData({ ...emailData, buyerEmail: e.target.value })} className={T.input} placeholder="pembeli@email.com" /></div>
+                                <div>
+                                    <label className={T.label}>Produk</label>
+                                    <select name="productName" value={emailData.productName} onChange={(e) => {
+                                        const selectedName = e.target.value;
+                                        const selectedProduct = manageProducts.find(p => p.title === selectedName);
+                                        setEmailData({ ...emailData, productName: selectedName, fileLink: selectedProduct ? (selectedProduct.zip_url || '') : '' });
+                                    }} className={T.input}>
+                                        <option value="">-- Pilih Produk --</option>
+                                        {manageProducts.map(prod => (<option key={prod.id} value={prod.title}>{prod.title}</option>))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className={T.label}>License Key</label>
+                                    <div className="flex gap-2">
+                                        <input name="licenseKey" value={emailData.licenseKey} readOnly className={`${T.input} font-mono text-[#3b82f6] flex-1`} placeholder="XXXX-XXXX-XXXX-XXXX" />
+                                        <button onClick={handleGenerateKey} disabled={isGenerating || !emailData.buyerEmail} className={`${T.btnBase} ${T.primary} whitespace-nowrap`} title="Buat otomatis dari email">
+                                            {isGenerating ? <Loader2 className="animate-spin" size={16} /> : 'Buat Key'}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div><label className={T.label}>Link Unduh (ZIP)</label><input name="fileLink" value={emailData.fileLink} readOnly className={`${T.input} text-slate-400 cursor-not-allowed`} placeholder="Terisi otomatis dari data produk" /></div>
+                                <div className="pt-2">
+                                    <button onClick={async () => {
+                                        if (!emailData.buyerEmail || !emailData.productName) return;
+
+                                        // Simple validation for keys
+                                        if (!import.meta.env.VITE_EMAILJS_SERVICE_ID || import.meta.env.VITE_EMAILJS_SERVICE_ID.includes('YOUR_')) {
+                                            alert('⚠️ Please configure EmailJS keys in .env file first!');
+                                            return;
+                                        }
+
+                                        setIsSending(true);
+                                        try {
+                                            // 1. Record Transaction first
+                                            await handleRecordTransaction();
+
+                                            // 2. Get Product Details
+                                            const selectedProduct = manageProducts.find(p => p.title === emailData.productName);
+                                            const price = selectedProduct ? parseFloat(selectedProduct.price) : 0;
+                                            const serviceFee = 2000;
+                                            const total = price + serviceFee;
+
+                                            const formattedPrice = new Intl.NumberFormat('id-ID').format(price);
+                                            const formattedTotal = new Intl.NumberFormat('id-ID').format(total);
+
+                                            const imageUrl = selectedProduct ? (selectedProduct.image_url || selectedProduct.img) : 'https://placehold.co/100';
+
+                                            // 2. Prepare Template Params
+                                            const templateParams = {
+                                                buyer_email: emailData.buyerEmail,
+                                                order_id: `ORD-${Date.now().toString().slice(-6)}`,
+                                                product_name: emailData.productName,
+                                                product_image: imageUrl,
+                                                product_price: formattedPrice,
+                                                service_fee: '2.000',
+                                                total_price: formattedTotal,
+                                                license_key: emailData.licenseKey,
+                                                download_link: emailData.fileLink || 'Link not provided',
+                                                site_link: window.location.origin
+                                            };
+
+                                            // 3. Send Email
+                                            await emailjs.send(
+                                                import.meta.env.VITE_EMAILJS_SERVICE_ID,
+                                                import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+                                                templateParams,
+                                                import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+                                            );
+
+                                            alert('✅ Email sent successfully!');
+                                        } catch (error) {
+                                            console.error('Email sending failed:', error);
+                                            alert('❌ Failed to send email: ' + (error.text || error.message));
+                                        } finally {
+                                            setIsSending(false);
+                                        }
+                                    }} className={`${T.btnBase} ${T.primary} w-full py-3.5 text-base`} disabled={isSending || !emailData.buyerEmail || !emailData.productName}>
+                                        {isSending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
+                                        {isSending ? 'Mengirim...' : 'Kirim Email'}
+                                    </button>
+                                    <p className="text-center text-xs text-slate-500 mt-2.5">Pastikan kredensial EmailJS sudah diisi di file .env.</p>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                ) : activeTab === 'order-chat' ? (
+                    <div className="max-w-2xl mx-auto">
+                        <div className={`${T.panel} p-8`}>
+                            <h2 className="text-base font-semibold text-white mb-6 flex items-center gap-2.5"><MessageSquare size={18} className="text-[#3b82f6]" /> Chat Status Pesanan</h2>
+                            <div className="space-y-5">
+                                <div><label className={T.label}>No. Pesanan</label><input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className={T.input} placeholder="mis. 251230PUVFNH59" /></div>
+                                <div>
+                                    <label className={T.label}>Pesan yang dibuat</label>
+                                    <textarea className={`${T.input} font-mono h-32 resize-none`} readOnly value={orderNumber ? `Halo Admin, mohon bantuannya untuk merubah status pesanan berikut menjadi Terkirim karena produk digital sudah dikirim via email/chat.\n\nNo. Pesanan: ${orderNumber}\n\nTerima kasih.` : 'Masukkan nomor pesanan untuk membuat pesan...'} />
+                                </div>
+                                <button onClick={() => {
+                                    const text = `Halo Admin, mohon bantuannya untuk merubah status pesanan berikut menjadi Terkirim karena produk digital sudah dikirim via email/chat.\n\nNo. Pesanan: ${orderNumber}\n\nTerima kasih.`;
+                                    navigator.clipboard.writeText(text);
+                                    setCopied(true);
+                                    setTimeout(() => setCopied(false), 2000);
+                                }} className={`${T.btnBase} ${T.primary} w-full py-3.5 text-base`} disabled={!orderNumber}>
+                                    {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Tersalin!' : 'Salin Pesan'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ) : activeTab === 'transactions' ? (
+                    <div className="max-w-6xl mx-auto space-y-5">
+                        <div className={`${T.panel} p-6 flex items-center gap-4`}>
+                            <div className="w-12 h-12 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold">Rp</div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Download Link (ZIP)</label>
-                                <input name="fileLink" value={emailData.fileLink} readOnly className="w-full border p-3 rounded-xl bg-gray-100 text-gray-500 focus:outline-none text-sm cursor-not-allowed" placeholder="Auto-filled from Product Data (Manage Link via Edit Product)" />
+                                <p className="text-sm text-slate-400">Total Pendapatan</p>
+                                <h2 className="text-2xl font-bold text-white">Rp {totalRevenue.toLocaleString('id-ID')}</h2>
                             </div>
-                            <div className="pt-4">
-                                <Button onClick={async () => {
-                                    if (!emailData.buyerEmail || !emailData.productName) return;
-
-                                    // Simple validation for keys
-                                    if (!import.meta.env.VITE_EMAILJS_SERVICE_ID || import.meta.env.VITE_EMAILJS_SERVICE_ID.includes('YOUR_')) {
-                                        alert('⚠️ Please configure EmailJS keys in .env file first!');
-                                        return;
-                                    }
-
-                                    setIsSending(true);
-                                    try {
-                                        // 1. Record Transaction first
-                                        await handleRecordTransaction();
-
-                                        // 2. Get Product Details
-                                        const selectedProduct = manageProducts.find(p => p.title === emailData.productName);
-                                        const price = selectedProduct ? parseFloat(selectedProduct.price) : 0;
-                                        const serviceFee = 2000;
-                                        const total = price + serviceFee;
-
-                                        const formattedPrice = new Intl.NumberFormat('id-ID').format(price);
-                                        const formattedTotal = new Intl.NumberFormat('id-ID').format(total);
-
-                                        const imageUrl = selectedProduct ? (selectedProduct.image_url || selectedProduct.img) : 'https://placehold.co/100';
-
-                                        // 2. Prepare Template Params
-                                        const templateParams = {
-                                            buyer_email: emailData.buyerEmail,
-                                            order_id: `ORD-${Date.now().toString().slice(-6)}`,
-                                            product_name: emailData.productName,
-                                            product_image: imageUrl,
-                                            product_price: formattedPrice,
-                                            service_fee: '2.000',
-                                            total_price: formattedTotal,
-                                            license_key: emailData.licenseKey,
-                                            download_link: emailData.fileLink || 'Link not provided',
-                                            site_link: window.location.origin
-                                        };
-
-                                        // 3. Send Email
-                                        await emailjs.send(
-                                            import.meta.env.VITE_EMAILJS_SERVICE_ID,
-                                            import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-                                            templateParams,
-                                            import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-                                        );
-
-                                        alert('✅ Email sent successfully!');
-                                    } catch (error) {
-                                        console.error('Email sending failed:', error);
-                                        alert('❌ Failed to send email: ' + (error.text || error.message));
-                                    } finally {
-                                        setIsSending(false);
-                                    }
-                                }} className="w-full py-4 text-lg justify-center bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/30" disabled={isSending || !emailData.buyerEmail || !emailData.productName}>
-                                    {isSending ? <Loader2 className="animate-spin mr-2" /> : <Send className="mr-2" />}
-                                    {isSending ? 'Sending...' : 'Send Email Now'}
-                                </Button>
-                                <p className="text-center text-xs text-gray-400 mt-2">Make sure EmailJS credentials are set in .env file.</p>
+                        </div>
+                        <div className={`${T.panel} overflow-hidden`}>
+                            <div className="p-5 border-b border-[#1b2433] flex justify-between items-center">
+                                <h2 className="text-base font-semibold text-white">Riwayat Transaksi</h2>
+                                <button onClick={fetchTransactions} disabled={isLoadingTransactions} className={`${T.btnBase} ${T.ghost} px-3 py-2 text-xs`}>{isLoadingTransactions ? <Loader2 className="animate-spin" size={15} /> : <RefreshCw size={15} />} Muat Ulang</button>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-[#0f1621] text-slate-400 text-xs uppercase tracking-wide">
+                                        <tr>
+                                            <th className="p-4 font-semibold">Tanggal</th><th className="p-4 font-semibold">Produk</th><th className="p-4 font-semibold">Email Pembeli</th><th className="p-4 font-semibold">License Key</th><th className="p-4 font-semibold text-right">Harga</th><th className="p-4 font-semibold text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#1b2433]">
+                                        {isLoadingTransactions ? (
+                                            <tr><td colSpan="6" className="p-10 text-center text-slate-500">Memuat data...</td></tr>
+                                        ) : transactions.length === 0 ? (
+                                            <tr><td colSpan="6" className="p-10 text-center text-slate-500">Belum ada transaksi.</td></tr>
+                                        ) : (
+                                            transactions.map((tx) => (
+                                                <tr key={tx.id} className="hover:bg-[#0f1621] transition-colors">
+                                                    <td className="p-4 whitespace-nowrap text-slate-400">{new Date(tx.created_at).toLocaleString('id-ID')}</td>
+                                                    <td className="p-4 font-medium text-slate-100">{tx.product_name}</td>
+                                                    <td className="p-4 text-slate-400">{tx.buyer_email}</td>
+                                                    <td className="p-4 font-mono text-xs text-slate-300 select-all">{tx.license_key}</td>
+                                                    <td className="p-4 text-right font-medium text-emerald-400">Rp {parseFloat(tx.price).toLocaleString('id-ID')}</td>
+                                                    <td className="p-4">
+                                                        <div className="flex justify-center gap-2">
+                                                            <button onClick={() => handleCopyKey(tx.license_key)} title="Salin Key" className={`${T.btnBase} ${T.ghost} px-3 py-1.5 text-xs`}><Copy size={14} /> Salin</button>
+                                                            <button onClick={() => handleDeleteTransaction(tx.id)} title="Hapus" className={`${T.btnBase} ${T.danger} px-3 py-1.5 text-xs`}><Trash2 size={14} /> Hapus</button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
-                </div>
-            ) : activeTab === 'order-chat' ? (
-                <div className="max-w-2xl mx-auto">
-                    <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-lg">
-                        <h2 className="text-2xl font-bold mb-6 flex items-center"><MessageSquare className="mr-3 text-blue-600" /> Order Status Chat</h2>
-                        <div className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">No. Pesanan</label>
-                                <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="e.g. 251230PUVFNH59" />
-                            </div>
-                            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Generated Message</label>
-                                <textarea className="w-full bg-white border p-3 rounded-lg text-sm font-mono h-32 focus:outline-none resize-none" readOnly value={orderNumber ? `Halo Admin, mohon bantuannya untuk merubah status pesanan berikut menjadi Terkirim karena produk digital sudah dikirim via email/chat.\n\nNo. Pesanan: ${orderNumber}\n\nTerima kasih.` : 'Enter an Order Number to generate message...'} />
-                            </div>
-                            <Button onClick={() => {
-                                const text = `Halo Admin, mohon bantuannya untuk merubah status pesanan berikut menjadi Terkirim karena produk digital sudah dikirim via email/chat.\n\nNo. Pesanan: ${orderNumber}\n\nTerima kasih.`;
-                                navigator.clipboard.writeText(text);
-                                setCopied(true);
-                                setTimeout(() => setCopied(false), 2000);
-                            }} className="w-full py-4 text-lg justify-center bg-blue-600 hover:bg-blue-700" disabled={!orderNumber}>
-                                {copied ? <Check className="mr-2" /> : <Copy className="mr-2" />} {copied ? 'Copied to Clipboard!' : 'Copy to Clipboard'}
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            ) : activeTab === 'transactions' ? (
-                <div className="max-w-6xl mx-auto space-y-6">
-                    <div className="bg-gradient-to-r from-green-600 to-emerald-600 p-6 rounded-2xl text-white shadow-lg">
-                        <div className="flex items-center space-x-4">
-                            <div className="p-3 bg-white/20 rounded-full"><span className="text-2xl font-bold">Rp</span></div>
-                            <div><p className="text-green-100 font-medium">Total Revenue</p><h2 className="text-3xl font-bold">Rp {totalRevenue.toLocaleString('id-ID')}</h2></div>
-                        </div>
-                    </div>
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-                            <h2 className="text-xl font-bold text-gray-800">Transaction History</h2>
-                            <Button variant="outline" size="sm" onClick={fetchTransactions} disabled={isLoadingTransactions}>{isLoadingTransactions ? <Loader2 className="animate-spin" size={16} /> : 'Refresh'}</Button>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm text-gray-600">
-                                <thead className="bg-gray-50 text-gray-900 font-semibold">
-                                    <tr>
-                                        <th className="p-4">Date</th><th className="p-4">Product</th><th className="p-4">Buyer Email</th><th className="p-4">License Key</th><th className="p-4 text-right">Price</th><th className="p-4 text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {isLoadingTransactions ? (
-                                        <tr><td colSpan="6" className="p-8 text-center text-gray-400">Loading data...</td></tr>
-                                    ) : transactions.length === 0 ? (
-                                        <tr><td colSpan="6" className="p-8 text-center text-gray-400">No transactions recorded yet.</td></tr>
-                                    ) : (
-                                        transactions.map((tx) => (
-                                            <tr key={tx.id} className="hover:bg-gray-50 transition-colors">
-                                                <td className="p-4 whitespace-nowrap">{new Date(tx.created_at).toLocaleString('id-ID')}</td>
-                                                <td className="p-4 font-medium text-gray-900">{tx.product_name}</td>
-                                                <td className="p-4">{tx.buyer_email}</td>
-                                                <td className="p-4 font-mono text-xs bg-gray-50 rounded px-2 py-1 select-all">{tx.license_key}</td>
-                                                <td className="p-4 text-right font-medium text-green-600">Rp {parseFloat(tx.price).toLocaleString('id-ID')}</td>
-                                                <td className="p-4 text-center">
-                                                    <div className="flex justify-center gap-2">
-                                                        <Button variant="outline" size="sm" onClick={() => handleCopyKey(tx.license_key)} title="Copy Key" className="px-3 py-1 gap-2">
-                                                            <Copy size={16} /> <span className="text-xs">Copy</span>
-                                                        </Button>
-
-                                                        <Button variant="outline" size="sm" onClick={() => handleDeleteTransaction(tx.id)} title="Hapus Data" className="px-3 py-1 gap-2 text-red-600 border-red-200 hover:bg-red-50">
-                                                            <Trash2 size={16} /> <span className="text-xs">Hapus</span>
-                                                        </Button>
-                                                    </div>
-                                                </td>
-
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            ) : null
-            }
-
-        </div >
+                ) : null}
+            </div>
+        </div>
     );
 };
