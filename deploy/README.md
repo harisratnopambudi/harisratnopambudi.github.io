@@ -90,11 +90,16 @@ otomatis diabaikan git (ada di deploy/.gitignore).
    ```
 3. Tunggu — skrip akan:
    - mengemas ZIP (buang file meta/debug),
-   - upload ZIP ke Google Drive `HARISDEVLAB/JUAL` + buat link publik,
    - memotret tiap halaman (screenshot otomatis, tema asli),
-   - meng-upload screenshot ke Supabase Storage,
+   - membuat **folder khusus produk** di Google Drive `HARISDEVLAB/JUAL/<slug>/` berisi:
+     - `<slug>-HarisDevLab.zip`  (file jualan, link publik untuk pembeli)
+     - `screenshot/`  (semua gambar web)
+     - `shopee/`  (kalau kamu taruh aset shopee di folder `<template>/shopee`)
+   - meng-upload screenshot ke Supabase Storage (dipakai katalog web),
    - menyimpan/memperbarui produk di katalog (cocokkan berdasarkan `title`).
-4. Selesai — produk langsung tayang di https://harisdevlab.online dan link ZIP siap.
+4. Selesai — Google Drive jadi arsip lengkap tiap produk, dan produk langsung tayang di https://harisdevlab.online.
+
+> Jadi tiap kali bikin login page baru: semua file + gambar otomatis tersimpan rapi di Drive (per folder), dan webnya langsung terisi. Tinggal `deploy <slug>`.
 
 Jika produk dengan `title` sama sudah ada, datanya **diperbarui** (bukan dobel).
 Jadi aman dijalankan ulang untuk memperbaiki gambar/harga.
