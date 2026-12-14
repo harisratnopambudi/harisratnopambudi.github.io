@@ -36,41 +36,84 @@ function loadEnv() {
     }
 }
 
-/* ── 1. preview (salinan aman untuk screenshot) ── */
-function buildPreview(srcDir) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hdl-preview-'));
-    copyDir(srcDir, tmp);
-    const cfgPath = path.join(tmp, 'config.js');
+/* ── 1. netralisasi token MikroTik + identitas demo (dipakai preview & demo) ── */
+function neutralizeDir(dir, opts) {
+    opts = opts || {};
+    const biz = opts.biz || 'StarNet WiFi';
+    const cfgPath = path.join(dir, 'config.js');
     if (fs.existsSync(cfgPath)) {
         let cfg = fs.readFileSync(cfgPath, 'utf8');
         cfg = cfg
-            .replace(/businessName:\s*"[^"]*"/,   'businessName: "StarNet WiFi"')
+            .replace(/businessName:\s*"[^"]*"/,   'businessName: "' + biz + '"')
             .replace(/whatsappNumber:\s*"[^"]*"/, 'whatsappNumber: "6281234567890"')
             .replace(/address:\s*"[^"]*"/,        'address: "Jl. Merdeka No. 10, Purwakarta"')
             .replace(/tagline:\s*"[^"]*"/,        'tagline: "Internet Cepat, Harga Bersahabat"');
         fs.writeFileSync(cfgPath, cfg);
     }
     const common = {
-        '$(link-login-only)': '#', '$(link-orig)': '#', '$(link-redirect)': '#',
-        '$(link-logout)': '#', '$(chap-id)': '', '$(chap-challenge)': '',
+        '$(link-login-only)': '#', '$(link-orig)': '#', '$(link-redirect)': 'status.html',
+        '$(link-logout)': 'logout.html', '$(chap-id)': '', '$(chap-challenge)': '',
         '$(ip)': '10.20.30.132', '$(mac)': 'E2:B6:AF:32:C8:F1',
         '$(uptime)': '19m41s', '$(bytes-in-nice)': '2.58 MiB', '$(bytes-out-nice)': '0.84 MiB',
         '$(comment)': '',
     };
     const withUser = new Set(['status.html', 'alogin.html', 'logout.html']);
-    for (const fn of fs.readdirSync(tmp)) {
+    for (const fn of fs.readdirSync(dir)) {
         if (!fn.endsWith('.html')) continue;
-        const p = path.join(tmp, fn);
+        const p = path.join(dir, fn);
         let html = fs.readFileSync(p, 'utf8');
         html = html.replace(/\$\(if error\)[\s\S]*?\$\(endif\)/g, '');
         html = html.replace(/\$\(if chap-id\)[\s\S]*?\$\(endif\)/g, '');
         html = html.replace(/\$\(if [^)]*\)/g, '').replace(/\$\(endif\)/g, '');
         html = html.split('$(username)').join(withUser.has(fn) ? 'Budi Santoso' : '');
         for (const [k, v] of Object.entries(common)) html = html.split(k).join(v);
-        html = html.replace(/<meta[^>]*http-equiv=["']refresh["'][^>]*>/gi, '');
+        if (opts.simulateLogin && fn === 'login.html') {
+            // demo: klik Login -> simulasi "terhubung" (ke status.html), tanpa MikroTik
+            html = html.replace(/onsubmit="return doLogin\(\)"/, 'onsubmit="window.location.href=\'alogin.html\';return false"');
+        }
+        if (opts.keepRefresh !== true) html = html.replace(/<meta[^>]*http-equiv=["']refresh["'][^>]*>/gi, '');
         fs.writeFileSync(p, html);
     }
+}
+
+/* preview sementara (untuk screenshot) */
+function buildPreview(srcDir) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hdl-preview-'));
+    copyDir(srcDir, tmp);
+    neutralizeDir(tmp, {});
     return tmp;
+}
+
+/* demo permanen (standalone, untuk di-host) */
+function buildDemo(srcDir, outDir) {
+    if (fs.existsSync(outDir)) fs.rmSync(outDir, { recursive: true, force: true });
+    copyDir(srcDir, outDir);
+    for (const junk of ['product.json', 'errors.txt', 'README.md', 'PANDUAN_PEMASANGAN.txt']) {
+        const p = path.join(outDir, junk); if (fs.existsSync(p)) fs.rmSync(p);
+    }
+    neutralizeDir(outDir, { biz: 'StarNet WiFi', simulateLogin: true, keepRefresh: true });
+    return outDir;
+}
+
+const CT = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8',
+    '.svg':'image/svg+xml', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.ico':'image/x-icon',
+    '.txt':'text/plain; charset=utf-8', '.json':'application/json' };
+function walkFiles(dir, rel) {
+    let out = []; rel = rel || '';
+    for (const n of fs.readdirSync(dir)) {
+        const f = path.join(dir, n), r = rel ? rel + '/' + n : n;
+        if (fs.statSync(f).isDirectory()) out = out.concat(walkFiles(f, r)); else out.push([f, r]);
+    }
+    return out;
+}
+async function uploadDemo(supabase, bucket, slug, demoDir) {
+    const base = 'demo/' + slug;
+    for (const [full, rel] of walkFiles(demoDir)) {
+        const ct = CT[path.extname(rel).toLowerCase()] || 'application/octet-stream';
+        const up = await supabase.storage.from(bucket).upload(base + '/' + rel, fs.readFileSync(full), { upsert: true, contentType: ct, cacheControl: '3600' });
+        if (up.error) die('Upload demo gagal (' + rel + '): ' + up.error.message);
+    }
+    return supabase.storage.from(bucket).getPublicUrl(base + '/login.html').data.publicUrl;
 }
 
 /* ── 2. screenshot tiap halaman (simpan ke disk + kembalikan buffer) ── */
@@ -127,7 +170,7 @@ function zipTemplate(srcDir, outZip, folderName) {
 
 /* ── 4. Google Drive: folder per produk (zip + semua gambar) via rclone ── */
 function rc(args) { return execFileSync('rclone', args, { encoding: 'utf8' }); }
-function uploadBundleToDrive(slug, zipPath, webDir, shopeeDir) {
+function uploadBundleToDrive(slug, zipPath, webDir, shopeeDir, demoDir) {
     const remote = process.env.RCLONE_REMOTE || 'harisdrive';
     const folder = process.env.RCLONE_FOLDER || 'HARISDEVLAB/JUAL';
     const prodFolder = `${remote}:${folder}/${slug}`;             // folder khusus produk ini
@@ -136,6 +179,7 @@ function uploadBundleToDrive(slug, zipPath, webDir, shopeeDir) {
         rc(['copyto', zipPath, `${prodFolder}/${zipName}`, '--drive-chunk-size', '32M']);
         if (webDir && fs.existsSync(webDir)) rc(['copy', webDir, `${prodFolder}/screenshot`, '--drive-chunk-size', '32M']);
         if (shopeeDir && fs.existsSync(shopeeDir)) rc(['copy', shopeeDir, `${prodFolder}/shopee`, '--drive-chunk-size', '32M']);
+        if (demoDir && fs.existsSync(demoDir)) rc(['copy', demoDir, `${prodFolder}/demo`, '--drive-chunk-size', '32M']);
     } catch (e) { die('rclone upload gagal. Pastikan rclone terpasang & remote "' + remote + '" sudah dikonfigurasi.'); }
     let linkRaw = '';
     try { linkRaw = rc(['link', `${prodFolder}/${zipName}`]).trim(); }
@@ -149,7 +193,7 @@ function uploadBundleToDrive(slug, zipPath, webDir, shopeeDir) {
 }
 
 /* ── 5. supabase: login admin, upload gambar, upsert produk ── */
-async function publishToWeb(product, shots, zipUrl) {
+async function publishToWeb(product, shots, zipUrl, demoDir) {
     const { createClient } = require('@supabase/supabase-js');
     const url = must('SUPABASE_URL'), key = must('SUPABASE_KEY');
     const bucket = process.env.STORAGE_BUCKET || 'product-images';
@@ -164,11 +208,15 @@ async function publishToWeb(product, shots, zipUrl) {
         if (up.error) die('Upload gambar gagal (' + key2 + '): ' + up.error.message);
         imageUrls.push(supabase.storage.from(bucket).getPublicUrl(key2).data.publicUrl);
     }
+    // demo standalone -> Supabase Storage (tanpa GitHub)
+    let hostedDemo = null;
+    if (demoDir) { hostedDemo = await uploadDemo(supabase, bucket, slug, demoDir); log('demo :', hostedDemo); }
+    const demoUrl = product.demoUrl || hostedDemo || null;
     const payload = {
         title: product.title, price: Number(product.price) || 0, original_price: Number(product.originalPrice) || 0,
         category: product.category || null, domain: product.domain || null, short_desc: product.shortDesc || null,
         description: product.description || null, image_url: imageUrls[0] || null, gallery_urls: imageUrls,
-        features: product.features || [], demo_url: product.demoUrl || null, shopee_url: product.shopeeUrl || null,
+        features: product.features || [], demo_url: demoUrl, shopee_url: product.shopeeUrl || null,
         zip_url: zipUrl || null, size: product.size || null,
     };
     const { data: existing } = await supabase.from('products').select('id').eq('title', product.title).maybeSingle();
@@ -176,7 +224,7 @@ async function publishToWeb(product, shots, zipUrl) {
     if (existing && existing.id) res = await supabase.from('products').update(payload).eq('id', existing.id);
     else res = await supabase.from('products').insert([payload]);
     if (res.error) die('Simpan ke database gagal: ' + res.error.message);
-    return { updated: !!(existing && existing.id), imageUrls };
+    return { updated: !!(existing && existing.id), imageUrls, demoUrl };
 }
 
 /* ── helpers ── */
@@ -234,24 +282,31 @@ async function main() {
     if (!shots.length) die('Tidak ada screenshot terbentuk.');
     log('ok', shots.length, 'gambar ->', path.relative(process.cwd(), webDir));
 
-    // 3. DRIVE (folder per produk: zip + screenshot [+ shopee jika ada])
-    step(3, 'Upload ke Google Drive (arsip lengkap)…');
+    // 3. DEMO (versi standalone untuk di-host)
+    step(3, 'Menyiapkan demo standalone…');
+    const demoDir = path.join(workDir, 'demo');
+    buildDemo(srcDir, demoDir);
+    log('ok demo disiapkan');
+
+    // 4. DRIVE (folder per produk: zip + screenshot + demo [+ shopee jika ada])
+    step(4, 'Upload ke Google Drive (arsip lengkap)…');
     const shopeeDir = path.join(srcDir, 'shopee');   // opsional: taruh aset shopee di <template>/shopee
-    const drive = uploadBundleToDrive(product.slug, zipPath, webDir, shopeeDir);
+    const drive = uploadBundleToDrive(product.slug, zipPath, webDir, shopeeDir, demoDir);
     log('ok zip  :', drive.download);
     if (drive.folderLink) log('ok folder:', drive.folderLink);
 
-    // 4. WEB (katalog)
-    step(4, 'Menerbitkan ke katalog web…');
-    const pub = await publishToWeb(product, shots, drive.download);
+    // 5. WEB (katalog + host demo)
+    step(5, 'Menerbitkan ke katalog web + demo…');
+    const pub = await publishToWeb(product, shots, drive.download, demoDir);
     log('ok', pub.updated ? '(produk diperbarui)' : '(produk baru dibuat)');
 
     const siteBase = (process.env.SITE_URL || 'https://harisdevlab.online').replace(/\/$/, '');
     console.log(`\n✓ BERES — ${product.title}`);
     console.log(`  Web    : ${siteBase}  (cek katalog)`);
+    if (pub.demoUrl) console.log(`  Demo   : ${pub.demoUrl}`);
     console.log(`  Drive  : ${drive.folderLink || drive.download}`);
-    console.log(`  Arsip  : zip + ${shots.length} screenshot${fs.existsSync(shopeeDir) ? ' + aset shopee' : ''} di folder Drive "${product.slug}"\n`);
+    console.log(`  Arsip  : zip + ${shots.length} screenshot + demo${fs.existsSync(shopeeDir) ? ' + aset shopee' : ''} di folder Drive "${product.slug}"\n`);
 }
 
 if (require.main === module) { main().catch(e => die(e && e.stack ? e.stack : String(e))); }
-module.exports = { buildPreview, zipTemplate, DEFAULT_SCREENS };
+module.exports = { buildPreview, buildDemo, zipTemplate, DEFAULT_SCREENS };

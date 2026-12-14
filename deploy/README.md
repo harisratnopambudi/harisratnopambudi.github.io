@@ -91,13 +91,18 @@ otomatis diabaikan git (ada di deploy/.gitignore).
 3. Tunggu — skrip akan:
    - mengemas ZIP (buang file meta/debug),
    - memotret tiap halaman (screenshot otomatis, tema asli),
+   - menyiapkan **demo standalone** (login disimulasikan, tanpa MikroTik),
    - membuat **folder khusus produk** di Google Drive `HARISDEVLAB/JUAL/<slug>/` berisi:
      - `<slug>-HarisDevLab.zip`  (file jualan, link publik untuk pembeli)
      - `screenshot/`  (semua gambar web)
+     - `demo/`  (file demo standalone)
      - `shopee/`  (kalau kamu taruh aset shopee di folder `<template>/shopee`)
    - meng-upload screenshot ke Supabase Storage (dipakai katalog web),
+   - meng-host **demo** di Supabase Storage (tanpa GitHub) dan mengisi `demo_url` otomatis,
    - menyimpan/memperbarui produk di katalog (cocokkan berdasarkan `title`).
-4. Selesai — Google Drive jadi arsip lengkap tiap produk, dan produk langsung tayang di https://harisdevlab.online.
+4. Selesai — Google Drive jadi arsip lengkap tiap produk, demo tayang, dan produk langsung muncul di https://harisdevlab.online.
+
+> Demo di-host di Supabase Storage (bucket `product-images`, path `demo/<slug>/login.html`). Pastikan bucket itu Public. Kalau kamu sudah punya demo di domain sendiri, isi `demoUrl` di `product.json` — skrip akan pakai itu dan tidak menimpa.
 
 > Jadi tiap kali bikin login page baru: semua file + gambar otomatis tersimpan rapi di Drive (per folder), dan webnya langsung terisi. Tinggal `deploy <slug>`.
 
