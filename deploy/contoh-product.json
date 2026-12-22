@@ -1,0 +1,21 @@
+{
+  "title": "LoginHotspot 12",
+  "slug": "loginhotspot12",
+  "category": "Login Page MikroTik",
+  "price": 49900,
+  "originalPrice": 99000,
+  "domain": "MikroTik Hotspot",
+  "demoUrl": "https://harisdevlab.online/loginhotspot12/login.html",
+  "shopeeUrl": "",
+  "size": "",
+  "shortDesc": "Login page hotspot MikroTik tema Starlink dengan latar luar angkasa, responsif di HP sampai desktop, lengkap tab navigasi dan halaman paket.",
+  "description": "LoginHotspot 12 adalah halaman login hotspot MikroTik bertema Starlink dengan latar luar angkasa yang elegan. Tampilan menyesuaikan otomatis di HP, tablet, dan desktop. Dilengkapi tab navigasi bawah berisi halaman Beranda, Paket, Informasi, dan Kontak, sehingga pelanggan mudah melihat daftar harga dan menghubungi admin. Mendukung login Member (username dan password) maupun Voucher dengan proses login yang aman. Semua pengaturan cukup diubah lewat satu file config.js tanpa perlu ngoprek kode. Cocok untuk usaha RT/RW Net dan hotspot voucher.",
+  "features": [
+    "Tema Starlink dengan latar luar angkasa HD",
+    "100% responsif: HP, tablet, dan desktop",
+    "Tab navigasi + halaman Paket, Info, dan Kontak",
+    "Login Member dan Voucher yang aman (CHAP)",
+    "Konfigurasi mudah lewat satu file (config.js)",
+    "Logout lancar tanpa masalah cache"
+  ]
+}
